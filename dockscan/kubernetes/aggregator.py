@@ -27,6 +27,7 @@ def scan_kubernetes_resources(
     *,
     target: str = "kubernetes",
     files_scanned: int = 0,
+    warnings: List[str] = None,
     checks: List[K8sCheckFn] = DEFAULT_K8S_CHECKS,
 ) -> ScanReport:
     """Run all Kubernetes security checks and return an aggregated `ScanReport`."""
@@ -43,21 +44,25 @@ def scan_kubernetes_resources(
         files_scanned=files_scanned,
         packages_scanned=0,
         findings=aggregate_findings(raw_findings),
+        warnings=list(warnings) if warnings else [],
     )
 
 
 def scan_kubernetes_path(
     target: Union[str, Path],
     *,
+    strict: bool = False,
     checks: List[K8sCheckFn] = DEFAULT_K8S_CHECKS,
 ) -> ScanReport:
     """Load, parse, and scan Kubernetes YAML manifests at `target`."""
-    documents = load_manifests(target)
+    warnings: List[str] = []
+    documents = load_manifests(target, strict=strict, warnings=warnings)
     resources = parse_manifests(documents)
     unique_files = {doc.file_path for doc in documents}
     return scan_kubernetes_resources(
         resources,
         target=str(target),
         files_scanned=len(unique_files),
+        warnings=warnings,
         checks=checks,
     )

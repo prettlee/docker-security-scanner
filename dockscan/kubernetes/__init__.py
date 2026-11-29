@@ -17,6 +17,7 @@ from dockscan.kubernetes.manifest_loader import (
     ManifestLoadError,
     discover_manifest_files,
     load_manifests,
+    load_yaml_file,
 )
 from dockscan.kubernetes.network_checks import check_network_security
 from dockscan.kubernetes.pod_security import check_pod_security
@@ -36,6 +37,7 @@ __all__ = [
     "check_resource_limits",
     "discover_manifest_files",
     "load_manifests",
+    "load_yaml_file",
     "parse_manifests",
     "parse_resource",
     "scan_kubernetes_path",
