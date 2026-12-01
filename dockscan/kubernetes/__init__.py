@@ -6,7 +6,9 @@ from dockscan.kubernetes.aggregator import (
     scan_kubernetes_resources,
 )
 from dockscan.kubernetes.deployment_parser import (
+    SUPPORTED_WORKLOAD_KINDS,
     ContainerSpec,
+    EnvVarSpec,
     KubernetesResource,
     PodSpec,
     parse_manifests,
@@ -27,10 +29,12 @@ from dockscan.kubernetes.security_checks import check_general_security
 __all__ = [
     "ContainerSpec",
     "DEFAULT_K8S_CHECKS",
+    "EnvVarSpec",
     "KubernetesResource",
     "ManifestDocument",
     "ManifestLoadError",
     "PodSpec",
+    "SUPPORTED_WORKLOAD_KINDS",
     "check_general_security",
     "check_network_security",
     "check_pod_security",
