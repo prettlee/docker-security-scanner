@@ -77,12 +77,26 @@ class KubernetesStructureTests(unittest.TestCase):
         self.assertIn("DOCKSCAN SECURITY REPORT", format_terminal_report(report))
         self.assertIn("K8S-TEST", format_json_report(report))
 
-    def test_default_checks_and_path_scan_return_empty_report_for_step_1(self) -> None:
+    def test_default_checks_and_path_scan_integrate_cleanly(self) -> None:
         self.assertEqual(len(DEFAULT_K8S_CHECKS), 4)
         res = KubernetesResource(
             kind="Pod",
             name="api",
-            pod_spec=PodSpec(containers=[ContainerSpec(name="api", image="nginx:1.25")]),
+            pod_spec=PodSpec(
+                security_context={"runAsNonRoot": True, "runAsUser": 10001},
+                containers=[
+                    ContainerSpec(
+                        name="api",
+                        image="nginx:1.25",
+                        security_context={
+                            "privileged": False,
+                            "allowPrivilegeEscalation": False,
+                            "readOnlyRootFilesystem": True,
+                            "capabilities": {"drop": ["ALL"]},
+                        },
+                    )
+                ],
+            ),
         )
         report = scan_kubernetes_resources([res])
         self.assertEqual(report.findings, [])

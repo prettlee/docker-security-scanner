@@ -56,6 +56,7 @@ class PodSpec:
     host_network: bool = False
     host_pid: bool = False
     host_ipc: bool = False
+    share_process_namespace: bool = False
     service_account_name: str = ""
     automount_service_account_token: Optional[bool] = None
 
@@ -190,6 +191,7 @@ def _parse_pod_spec(raw_pod_spec: Dict[str, Any]) -> PodSpec:
         host_network=bool(raw_pod_spec.get("hostNetwork", False)),
         host_pid=bool(raw_pod_spec.get("hostPID", False)),
         host_ipc=bool(raw_pod_spec.get("hostIPC", False)),
+        share_process_namespace=bool(raw_pod_spec.get("shareProcessNamespace", False)),
         service_account_name=sa_name,
         automount_service_account_token=automount_val,
     )
