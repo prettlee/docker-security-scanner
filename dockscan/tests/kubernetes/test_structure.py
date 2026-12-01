@@ -11,6 +11,7 @@ from dockscan.kubernetes import (
     ManifestDocument,
     ManifestLoadError,
     PodSpec,
+    check_pod_security,
     discover_manifest_files,
     parse_manifests,
     scan_kubernetes_path,
@@ -98,7 +99,7 @@ class KubernetesStructureTests(unittest.TestCase):
                 ],
             ),
         )
-        report = scan_kubernetes_resources([res])
+        report = scan_kubernetes_resources([res], checks=[check_pod_security])
         self.assertEqual(report.findings, [])
 
         with tempfile.TemporaryDirectory() as tmpdir:

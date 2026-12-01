@@ -423,15 +423,6 @@ def _check_pod_namespaces(resource: KubernetesResource, pod_spec: PodSpec) -> Li
             "Set `hostPID: false` (or omit it).",
         ),
         (
-            pod_spec.host_network,
-            "K8S-012",
-            "Pod shares host network namespace (hostNetwork: true)",
-            "High",
-            "spec.hostNetwork = true",
-            "Sharing the host network exposes host interfaces and bypasses Kubernetes NetworkPolicies.",
-            "Set `hostNetwork: false` unless strictly required for CNI/node networking.",
-        ),
-        (
             pod_spec.host_ipc,
             "K8S-013",
             "Pod shares host IPC namespace (hostIPC: true)",

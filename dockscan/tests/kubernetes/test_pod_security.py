@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from dockscan.kubernetes import scan_kubernetes_path
+from dockscan.kubernetes import check_pod_security, scan_kubernetes_path
 
 INSECURE_POD_YAML = """
 apiVersion: apps/v1
@@ -146,7 +146,7 @@ class PodSecurityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmpdir:
             manifest = Path(tmpdir) / "hardened.yaml"
             manifest.write_text(HARDENED_POD_YAML, encoding="utf-8")
-            report = scan_kubernetes_path(manifest)
+            report = scan_kubernetes_path(manifest, checks=[check_pod_security])
 
         self.assertEqual(report.findings, [])
 

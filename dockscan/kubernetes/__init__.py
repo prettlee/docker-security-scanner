@@ -21,7 +21,10 @@ from dockscan.kubernetes.manifest_loader import (
     load_manifests,
     load_yaml_file,
 )
-from dockscan.kubernetes.network_checks import check_network_security
+from dockscan.kubernetes.network_checks import (
+    check_missing_network_policies,
+    check_network_security,
+)
 from dockscan.kubernetes.pod_security import check_pod_security
 from dockscan.kubernetes.resource_checks import check_resource_limits
 from dockscan.kubernetes.security_checks import check_general_security
@@ -36,6 +39,7 @@ __all__ = [
     "PodSpec",
     "SUPPORTED_WORKLOAD_KINDS",
     "check_general_security",
+    "check_missing_network_policies",
     "check_network_security",
     "check_pod_security",
     "check_resource_limits",

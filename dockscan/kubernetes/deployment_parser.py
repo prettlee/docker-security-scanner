@@ -51,6 +51,7 @@ class PodSpec:
 
     containers: List[ContainerSpec] = field(default_factory=list)
     init_containers: List[ContainerSpec] = field(default_factory=list)
+    labels: Dict[str, str] = field(default_factory=dict)
     security_context: Dict[str, Any] = field(default_factory=dict)
     volumes: List[Dict[str, Any]] = field(default_factory=list)
     host_network: bool = False
@@ -150,19 +151,27 @@ def _parse_container(raw_container: Any, *, is_init: bool = False) -> Optional[C
     )
 
 
-def _extract_pod_spec_dict(kind: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """Locate the PodSpec mapping for supported workload kinds."""
+def _extract_pod_spec_and_labels(
+    kind: str, data: Dict[str, Any]
+) -> tuple[Optional[Dict[str, Any]], Dict[str, str]]:
+    """Locate the PodSpec mapping and pod labels for supported workload kinds."""
     spec = _as_dict(data.get("spec"))
     if kind == "Pod":
-        return spec if spec else None
+        meta = _as_dict(data.get("metadata"))
+        raw_labels = _as_dict(meta.get("labels"))
+        return (spec if spec else None), {str(k): str(v) for k, v in raw_labels.items()}
     if kind in ("Deployment", "StatefulSet", "DaemonSet"):
         template = _as_dict(spec.get("template"))
+        tmpl_meta = _as_dict(template.get("metadata"))
+        raw_labels = _as_dict(tmpl_meta.get("labels"))
         pod_spec = _as_dict(template.get("spec"))
-        return pod_spec if pod_spec else None
-    return None
+        return (pod_spec if pod_spec else None), {str(k): str(v) for k, v in raw_labels.items()}
+    return None, {}
 
 
-def _parse_pod_spec(raw_pod_spec: Dict[str, Any]) -> PodSpec:
+def _parse_pod_spec(
+    raw_pod_spec: Dict[str, Any], labels: Optional[Dict[str, str]] = None
+) -> PodSpec:
     containers = [
         c
         for item in _as_list(raw_pod_spec.get("containers"))
@@ -186,6 +195,7 @@ def _parse_pod_spec(raw_pod_spec: Dict[str, Any]) -> PodSpec:
     return PodSpec(
         containers=containers,
         init_containers=init_containers,
+        labels=dict(labels) if labels else {},
         security_context=_as_dict(raw_pod_spec.get("securityContext")),
         volumes=volumes,
         host_network=bool(raw_pod_spec.get("hostNetwork", False)),
@@ -205,8 +215,12 @@ def parse_resource(document: ManifestDocument) -> Optional[KubernetesResource]:
 
     kind = str(data.get("kind"))
     metadata = _as_dict(data.get("metadata"))
-    raw_pod_spec = _extract_pod_spec_dict(kind, data)
-    pod_spec = _parse_pod_spec(raw_pod_spec) if raw_pod_spec is not None else None
+    raw_pod_spec, pod_labels = _extract_pod_spec_and_labels(kind, data)
+    pod_spec = (
+        _parse_pod_spec(raw_pod_spec, labels=pod_labels)
+        if raw_pod_spec is not None
+        else None
+    )
 
     return KubernetesResource(
         kind=kind,

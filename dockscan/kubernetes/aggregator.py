@@ -5,7 +5,10 @@ from typing import Callable, Iterable, List, Union
 
 from dockscan.kubernetes.deployment_parser import KubernetesResource, parse_manifests
 from dockscan.kubernetes.manifest_loader import load_manifests
-from dockscan.kubernetes.network_checks import check_network_security
+from dockscan.kubernetes.network_checks import (
+    check_missing_network_policies,
+    check_network_security,
+)
 from dockscan.kubernetes.pod_security import check_pod_security
 from dockscan.kubernetes.resource_checks import check_resource_limits
 from dockscan.kubernetes.security_checks import check_general_security
@@ -36,6 +39,9 @@ def scan_kubernetes_resources(
     for resource in resource_list:
         for check in checks:
             raw_findings.extend(check(resource))
+
+    if check_network_security in checks:
+        raw_findings.extend(check_missing_network_policies(resource_list))
 
     return ScanReport(
         target=target,
