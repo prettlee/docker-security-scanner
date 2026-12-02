@@ -16,6 +16,8 @@ from dockscan.docker.layer_extractor import (
 )
 from dockscan.docker.metadata import DockerMetadata, extract_metadata_from_tar
 from dockscan.dockerfile.analyzer import analyze_dockerfile_file
+from dockscan.kubernetes.aggregator import scan_kubernetes_path
+from dockscan.kubernetes.manifest_loader import ManifestLoadError
 from dockscan.models.finding import Finding, ScanReport
 from dockscan.reporting import (
     FAIL_ON_CHOICES,
@@ -197,6 +199,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Treat `target` as a Dockerfile path and run static Dockerfile analysis.",
     )
     parser.add_argument(
+        "--k8s",
+        action="store_true",
+        help="Treat `target` as a Kubernetes YAML file or directory and scan manifests.",
+    )
+    parser.add_argument(
         "--fail-on",
         choices=FAIL_ON_CHOICES,
         default="low",
@@ -227,6 +234,12 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"Error: Dockerfile not found: {df_path}", file=sys.stderr)
             return 2
         report = analyze_dockerfile_file(df_path)
+    elif args.k8s:
+        try:
+            report = scan_kubernetes_path(args.target)
+        except ManifestLoadError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
     else:
         try:
             report = scan_image(

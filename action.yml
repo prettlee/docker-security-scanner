@@ -7,7 +7,7 @@ inputs:
     description: "Docker image reference (e.g. my-app:latest), saved .tar path, or Dockerfile path."
     required: true
   scan-type:
-    description: "Scan mode: 'image' (default) or 'dockerfile'."
+    description: "Scan mode: 'image' (default), 'dockerfile', or 'kubernetes'."
     required: false
     default: "image"
   with-vulns:
@@ -90,6 +90,8 @@ runs:
 
         if [ "${INPUT_SCAN_TYPE}" = "dockerfile" ]; then
           ARGS+=("--dockerfile")
+        elif [ "${INPUT_SCAN_TYPE}" = "kubernetes" ]; then
+          ARGS+=("--k8s")
         else
           ARGS+=("--max-file-mb" "${INPUT_MAX_FILE_MB}")
           if [ "${INPUT_WITH_VULNS}" = "true" ]; then
