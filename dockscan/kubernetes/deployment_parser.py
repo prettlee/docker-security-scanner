@@ -42,6 +42,8 @@ class ContainerSpec:
     security_context: Dict[str, Any] = field(default_factory=dict)
     resources: Dict[str, Any] = field(default_factory=dict)
     volume_mounts: List[Dict[str, Any]] = field(default_factory=list)
+    command: List[str] = field(default_factory=list)
+    args: List[str] = field(default_factory=list)
     image_pull_policy: str = ""
     has_liveness_probe: bool = False
     has_readiness_probe: bool = False
@@ -55,6 +57,7 @@ class PodSpec:
     containers: List[ContainerSpec] = field(default_factory=list)
     init_containers: List[ContainerSpec] = field(default_factory=list)
     labels: Dict[str, str] = field(default_factory=dict)
+    annotations: Dict[str, str] = field(default_factory=dict)
     security_context: Dict[str, Any] = field(default_factory=dict)
     volumes: List[Dict[str, Any]] = field(default_factory=list)
     host_network: bool = False
@@ -80,6 +83,8 @@ class KubernetesResource:
     api_version: str = ""
     file_path: str = ""
     document_index: int = 0
+    labels: Dict[str, str] = field(default_factory=dict)
+    annotations: Dict[str, str] = field(default_factory=dict)
     pod_spec: Optional[PodSpec] = None
     raw: Dict[str, Any] = field(default_factory=dict)
 
@@ -150,6 +155,8 @@ def _parse_container(raw_container: Any, *, is_init: bool = False) -> Optional[C
         security_context=_as_dict(raw_container.get("securityContext")),
         resources=resources,
         volume_mounts=mounts,
+        command=[str(x) for x in _as_list(raw_container.get("command"))],
+        args=[str(x) for x in _as_list(raw_container.get("args"))],
         image_pull_policy=str(raw_container.get("imagePullPolicy") or ""),
         has_liveness_probe=isinstance(raw_container.get("livenessProbe"), dict),
         has_readiness_probe=isinstance(raw_container.get("readinessProbe"), dict),
@@ -157,26 +164,34 @@ def _parse_container(raw_container: Any, *, is_init: bool = False) -> Optional[C
     )
 
 
-def _extract_pod_spec_and_labels(
+def _str_dict(raw: Any) -> Dict[str, str]:
+    return {str(k): str(v) for k, v in _as_dict(raw).items()}
+
+
+def _extract_pod_spec_and_meta(
     kind: str, data: Dict[str, Any]
-) -> tuple[Optional[Dict[str, Any]], Dict[str, str]]:
-    """Locate the PodSpec mapping and pod labels for supported workload kinds."""
+) -> tuple[Optional[Dict[str, Any]], Dict[str, str], Dict[str, str]]:
+    """Locate PodSpec, pod labels, and pod annotations for supported workload kinds."""
     spec = _as_dict(data.get("spec"))
     if kind == "Pod":
         meta = _as_dict(data.get("metadata"))
-        raw_labels = _as_dict(meta.get("labels"))
-        return (spec if spec else None), {str(k): str(v) for k, v in raw_labels.items()}
+        return (spec if spec else None), _str_dict(meta.get("labels")), _str_dict(meta.get("annotations"))
     if kind in ("Deployment", "StatefulSet", "DaemonSet"):
         template = _as_dict(spec.get("template"))
         tmpl_meta = _as_dict(template.get("metadata"))
-        raw_labels = _as_dict(tmpl_meta.get("labels"))
         pod_spec = _as_dict(template.get("spec"))
-        return (pod_spec if pod_spec else None), {str(k): str(v) for k, v in raw_labels.items()}
-    return None, {}
+        return (
+            (pod_spec if pod_spec else None),
+            _str_dict(tmpl_meta.get("labels")),
+            _str_dict(tmpl_meta.get("annotations")),
+        )
+    return None, {}, {}
 
 
 def _parse_pod_spec(
-    raw_pod_spec: Dict[str, Any], labels: Optional[Dict[str, str]] = None
+    raw_pod_spec: Dict[str, Any],
+    labels: Optional[Dict[str, str]] = None,
+    annotations: Optional[Dict[str, str]] = None,
 ) -> PodSpec:
     containers = [
         c
@@ -202,6 +217,7 @@ def _parse_pod_spec(
         containers=containers,
         init_containers=init_containers,
         labels=dict(labels) if labels else {},
+        annotations=dict(annotations) if annotations else {},
         security_context=_as_dict(raw_pod_spec.get("securityContext")),
         volumes=volumes,
         host_network=bool(raw_pod_spec.get("hostNetwork", False)),
@@ -221,9 +237,9 @@ def parse_resource(document: ManifestDocument) -> Optional[KubernetesResource]:
 
     kind = str(data.get("kind"))
     metadata = _as_dict(data.get("metadata"))
-    raw_pod_spec, pod_labels = _extract_pod_spec_and_labels(kind, data)
+    raw_pod_spec, pod_labels, pod_annotations = _extract_pod_spec_and_meta(kind, data)
     pod_spec = (
-        _parse_pod_spec(raw_pod_spec, labels=pod_labels)
+        _parse_pod_spec(raw_pod_spec, labels=pod_labels, annotations=pod_annotations)
         if raw_pod_spec is not None
         else None
     )
@@ -235,6 +251,8 @@ def parse_resource(document: ManifestDocument) -> Optional[KubernetesResource]:
         api_version=str(data.get("apiVersion") or ""),
         file_path=document.file_path,
         document_index=document.document_index,
+        labels=_str_dict(metadata.get("labels")),
+        annotations=_str_dict(metadata.get("annotations")),
         pod_spec=pod_spec,
         raw=data,
     )

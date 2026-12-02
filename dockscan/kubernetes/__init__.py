@@ -26,7 +26,9 @@ from dockscan.kubernetes.network_checks import (
     check_network_security,
 )
 from dockscan.kubernetes.pod_security import check_pod_security
+from dockscan.kubernetes.rbac_checks import check_rbac, check_rbac_bindings
 from dockscan.kubernetes.resource_checks import check_resource_limits
+from dockscan.kubernetes.secret_checks import check_k8s_secrets
 from dockscan.kubernetes.security_checks import check_general_security
 
 __all__ = [
@@ -39,9 +41,12 @@ __all__ = [
     "PodSpec",
     "SUPPORTED_WORKLOAD_KINDS",
     "check_general_security",
+    "check_k8s_secrets",
     "check_missing_network_policies",
     "check_network_security",
     "check_pod_security",
+    "check_rbac",
+    "check_rbac_bindings",
     "check_resource_limits",
     "discover_manifest_files",
     "load_manifests",

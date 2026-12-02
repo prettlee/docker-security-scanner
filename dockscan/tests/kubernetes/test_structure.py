@@ -79,7 +79,7 @@ class KubernetesStructureTests(unittest.TestCase):
         self.assertIn("K8S-TEST", format_json_report(report))
 
     def test_default_checks_and_path_scan_integrate_cleanly(self) -> None:
-        self.assertEqual(len(DEFAULT_K8S_CHECKS), 4)
+        self.assertEqual(len(DEFAULT_K8S_CHECKS), 6)
         res = KubernetesResource(
             kind="Pod",
             name="api",

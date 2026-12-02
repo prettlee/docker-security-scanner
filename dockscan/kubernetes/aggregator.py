@@ -10,7 +10,9 @@ from dockscan.kubernetes.network_checks import (
     check_network_security,
 )
 from dockscan.kubernetes.pod_security import check_pod_security
+from dockscan.kubernetes.rbac_checks import check_rbac, check_rbac_bindings
 from dockscan.kubernetes.resource_checks import check_resource_limits
+from dockscan.kubernetes.secret_checks import check_k8s_secrets
 from dockscan.kubernetes.security_checks import check_general_security
 from dockscan.models.finding import Finding, ScanReport
 from dockscan.reporting import aggregate_findings
@@ -22,6 +24,8 @@ DEFAULT_K8S_CHECKS: List[K8sCheckFn] = [
     check_pod_security,
     check_network_security,
     check_resource_limits,
+    check_k8s_secrets,
+    check_rbac,
 ]
 
 
@@ -42,6 +46,8 @@ def scan_kubernetes_resources(
 
     if check_network_security in checks:
         raw_findings.extend(check_missing_network_policies(resource_list))
+    if check_rbac in checks:
+        raw_findings.extend(check_rbac_bindings(resource_list))
 
     return ScanReport(
         target=target,
