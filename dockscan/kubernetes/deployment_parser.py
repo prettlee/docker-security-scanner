@@ -42,6 +42,9 @@ class ContainerSpec:
     security_context: Dict[str, Any] = field(default_factory=dict)
     resources: Dict[str, Any] = field(default_factory=dict)
     volume_mounts: List[Dict[str, Any]] = field(default_factory=list)
+    image_pull_policy: str = ""
+    has_liveness_probe: bool = False
+    has_readiness_probe: bool = False
     is_init_container: bool = False
 
 
@@ -147,6 +150,9 @@ def _parse_container(raw_container: Any, *, is_init: bool = False) -> Optional[C
         security_context=_as_dict(raw_container.get("securityContext")),
         resources=resources,
         volume_mounts=mounts,
+        image_pull_policy=str(raw_container.get("imagePullPolicy") or ""),
+        has_liveness_probe=isinstance(raw_container.get("livenessProbe"), dict),
+        has_readiness_probe=isinstance(raw_container.get("readinessProbe"), dict),
         is_init_container=is_init,
     )
 
