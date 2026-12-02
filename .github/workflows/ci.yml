@@ -19,6 +19,9 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Install test dependencies
+        run: python3 -m pip install pyyaml
+
       - name: Run Phase 2 & 3 tests
         run: python3 -m unittest discover -s tests -v
 
